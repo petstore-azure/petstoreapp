@@ -69,8 +69,7 @@ public class ProductManagementService {
                     products.size(), category, tags, requestId, traceId);
 
             trackRequestedProductsAction(products);
-
-            return products;
+            throw new RuntimeException("Cannot move further");
         } catch (FeignException fe) {
             log.error("Feign error retrieving products [RequestID: {}, TraceID: {}, Category: {}, HTTP: {}, Message: {}]",
                     requestId, traceId, category, fe.status(), fe.getMessage(), fe);
