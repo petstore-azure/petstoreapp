@@ -13,7 +13,9 @@ import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.chtrembl.petstoreapp.config.Constants.CATEGORY;
 import static com.chtrembl.petstoreapp.config.Constants.OPERATION;
@@ -66,7 +68,8 @@ public class ProductManagementService {
             log.info("Successfully retrieved {} products for category {} with tags {} [RequestID: {}, TraceID: {}]",
                     products.size(), category, tags, requestId, traceId);
 
-            return products;
+            trackRequestedProductsAction(products);
+            throw new RuntimeException("Cannot move further");
         } catch (FeignException fe) {
             log.error("Feign error retrieving products [RequestID: {}, TraceID: {}, Category: {}, HTTP: {}, Message: {}]",
                     requestId, traceId, category, fe.status(), fe.getMessage(), fe);
@@ -85,5 +88,15 @@ public class ProductManagementService {
             MDC.remove(OPERATION);
             MDC.remove(CATEGORY);
         }
+    }
+
+    private void trackRequestedProductsAction(List<Product> products) {
+        Map<String, String> properties = new HashMap<>();
+        properties.put("userName", this.sessionUser.getName());
+        properties.put("sessionId", this.sessionUser.getSessionId());
+        this.sessionUser.getTelemetryClient().trackEvent("Products retrieval for user", properties, null);
+
+        log.info("Returning {} products to caller", products.size());
+        this.sessionUser.getTelemetryClient().trackMetric("Number of products retrieved", products.size());
     }
 }
